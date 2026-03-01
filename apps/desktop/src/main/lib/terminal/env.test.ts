@@ -11,9 +11,10 @@ import {
 
 describe("env", () => {
 	describe("constants", () => {
-		it("should have FALLBACK_SHELL set to /bin/sh on non-Windows", () => {
-			// On macOS/Linux, fallback should be /bin/sh
-			if (process.platform !== "win32") {
+		it("should have FALLBACK_SHELL set correctly per platform", () => {
+			if (process.platform === "win32") {
+				expect(FALLBACK_SHELL).toBe("cmd.exe");
+			} else {
 				expect(FALLBACK_SHELL).toBe("/bin/sh");
 			}
 		});

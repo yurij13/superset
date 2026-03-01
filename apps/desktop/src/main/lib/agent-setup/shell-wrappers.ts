@@ -28,6 +28,7 @@ function writeFileIfChanged(
 		? fs.readFileSync(filePath, "utf-8")
 		: null;
 	if (existing === content) {
+		// Note: chmod is a no-op on Windows; executability is determined by file extension
 		try {
 			fs.chmodSync(filePath, mode);
 		} catch {

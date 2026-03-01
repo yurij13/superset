@@ -301,7 +301,9 @@ describe("createWorktree hook tolerance", () => {
 			hookPath,
 			"#!/bin/sh\necho 'post-checkout failed' >&2\nexit 1\n",
 		);
-		execSync(`chmod +x "${hookPath}"`);
+		if (process.platform !== "win32") {
+			execSync(`chmod +x "${hookPath}"`);
+		}
 
 		const worktreePath = join(TEST_DIR, "worktree-hook-failure-wt");
 		await createWorktree(

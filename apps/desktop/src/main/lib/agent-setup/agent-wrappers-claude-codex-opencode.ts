@@ -24,7 +24,7 @@ const OPENCODE_PLUGIN_TEMPLATE_PATH = path.join(
 const CODEX_WRAPPER_EXEC_TEMPLATE_PATH = path.join(
 	__dirname,
 	"templates",
-	"codex-wrapper-exec.template.sh",
+	process.platform === "win32" ? "codex-wrapper-exec.template.cmd" : "codex-wrapper-exec.template.sh",
 );
 
 export function getClaudeSettingsPath(): string {
@@ -37,10 +37,9 @@ export function getOpenCodePluginPath(): string {
 
 /** @see https://opencode.ai/docs/plugins */
 export function getOpenCodeGlobalPluginPath(): string {
-	const xdgConfigHome = process.env.XDG_CONFIG_HOME?.trim();
-	const configHome = xdgConfigHome?.length
-		? xdgConfigHome
-		: path.join(os.homedir(), ".config");
+	const configHome = process.platform === "win32"
+		? (process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"))
+		: (process.env.XDG_CONFIG_HOME?.trim() || path.join(os.homedir(), ".config"));
 	return path.join(configHome, "opencode", "plugin", OPENCODE_PLUGIN_FILE);
 }
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import type { ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
+import os from "node:os";
 import path from "node:path";
 import {
 	createFrameHeader,
@@ -50,8 +51,8 @@ describe("Terminal Host Session shell args", () => {
 			tabId: "tab-1",
 			cols: 80,
 			rows: 24,
-			cwd: "/tmp",
-			shell: "/bin/bash",
+			cwd: os.tmpdir(),
+			shell: process.platform === "win32" ? "cmd.exe" : "/bin/bash",
 			spawnProcess: (command: string, args: readonly string[], _options) => {
 				spawnCalls.push({ command, args: [...args] });
 				return fakeChildProcess as unknown as ChildProcess;
@@ -59,7 +60,7 @@ describe("Terminal Host Session shell args", () => {
 		});
 
 		session.spawn({
-			cwd: "/tmp",
+			cwd: os.tmpdir(),
 			cols: 80,
 			rows: 24,
 			env: { PATH: "/usr/bin" },

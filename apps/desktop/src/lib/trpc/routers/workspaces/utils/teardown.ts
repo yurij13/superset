@@ -39,9 +39,9 @@ export async function runTeardown({
 	console.log(`[teardown] Running for "${workspaceName}": ${command}`);
 
 	try {
-		const shell =
-			process.env.SHELL ||
-			(process.platform === "darwin" ? "/bin/zsh" : "/bin/bash");
+		const shell = process.platform === "win32"
+			? (process.env.COMSPEC || "powershell.exe")
+			: (process.env.SHELL || (process.platform === "darwin" ? "/bin/zsh" : "/bin/bash"));
 
 		const baseEnv = buildSafeEnv(sanitizeEnv(process.env) || {});
 		const wrapperEnv = getShellEnv(shell);

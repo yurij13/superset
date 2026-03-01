@@ -1,5 +1,3 @@
-import "@sentry/electron/preload";
-
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { exposeElectronTRPC } from "trpc-electron/main";
 
@@ -17,7 +15,7 @@ declare global {
 
 const API = {
 	sayHelloFromBridge: () => console.log("\nHello from bridgeAPI! 👋\n\n"),
-	username: process.env.USER,
+	username: process.env.USER || process.env.USERNAME || "unknown",
 	appVersion: __APP_VERSION__,
 };
 

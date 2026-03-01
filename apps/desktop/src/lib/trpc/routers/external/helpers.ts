@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import os from "node:os";
 import nodePath from "node:path";
 import type { ExternalApp } from "@superset/local-db";
 
@@ -226,7 +227,7 @@ export function resolvePath(filePath: string, cwd?: string): string {
 	}
 
 	if (resolved.startsWith("~")) {
-		const home = process.env.HOME || process.env.USERPROFILE;
+		const home = process.env.HOME || process.env.USERPROFILE || os.homedir();
 		if (home) {
 			resolved = resolved.replace(/^~/, home);
 		}
