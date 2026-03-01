@@ -69,7 +69,9 @@ const DEBUG_CLIENT = process.env.SUPERSET_TERMINAL_DEBUG === "1";
 // Get from shared constants for multi-worktree support (imported at top of file)
 const SUPERSET_HOME_DIR = join(homedir(), SUPERSET_DIR_NAME);
 
-const SOCKET_PATH = join(SUPERSET_HOME_DIR, "terminal-host.sock");
+const SOCKET_PATH = process.platform === "win32"
+	? "\\\\.\\pipe\\superset-terminal-host"
+	: join(SUPERSET_HOME_DIR, "terminal-host.sock");
 const TOKEN_PATH = join(SUPERSET_HOME_DIR, "terminal-host.token");
 const PID_PATH = join(SUPERSET_HOME_DIR, "terminal-host.pid");
 const SPAWN_LOCK_PATH = join(SUPERSET_HOME_DIR, "terminal-host.spawn.lock");
@@ -77,7 +79,7 @@ const SCRIPT_MTIME_PATH = join(SUPERSET_HOME_DIR, "terminal-host.mtime");
 
 // Connection timeouts
 const CONNECT_TIMEOUT_MS = 5000;
-const SPAWN_WAIT_MS = 2000;
+const SPAWN_WAIT_MS = process.platform === "win32" ? 5000 : 2000;
 const REQUEST_TIMEOUT_MS = 30000;
 const SPAWN_LOCK_TIMEOUT_MS = 10000; // Max time to hold spawn lock
 
@@ -1007,7 +1009,16 @@ export class TerminalHostClient extends EventEmitter {
 	private async spawnDaemon(): Promise<void> {
 		// Check if socket is live first - this is the authoritative check
 		// PID file can be stale if daemon crashed and PID was reused by another process
-		if (existsSync(SOCKET_PATH)) {
+		if (process.platform === "win32") {
+			// On Windows, named pipes are managed by the OS — no file to check/remove
+			const isLive = await this.isSocketLive();
+			if (isLive) {
+				if (DEBUG_CLIENT) {
+					console.log("[TerminalHostClient] Named pipe is live, daemon is running");
+				}
+				return;
+			}
+		} else if (existsSync(SOCKET_PATH)) {
 			const isLive = await this.isSocketLive();
 			if (isLive) {
 				if (DEBUG_CLIENT) {
@@ -1175,15 +1186,46 @@ export class TerminalHostClient extends EventEmitter {
 		const startTime = Date.now();
 
 		while (Date.now() - startTime < SPAWN_WAIT_MS) {
-			if (existsSync(SOCKET_PATH)) {
-				// Give it a moment to start listening
-				await this.sleep(200);
-				return;
+			// On Windows, named pipes don't appear as files on disk,
+			// so we must use a connection-based readiness check instead of existsSync
+			if (process.platform === "win32") {
+				const isReady = await this.tryConnectQuick();
+				if (isReady) {
+					return;
+				}
+			} else {
+				if (existsSync(SOCKET_PATH)) {
+					// Give it a moment to start listening
+					await this.sleep(200);
+					return;
+				}
 			}
 			await this.sleep(100);
 		}
 
 		throw new Error("Daemon failed to start in time");
+	}
+
+	/**
+	 * Quick connection attempt to check if daemon is ready (used on Windows for named pipes)
+	 */
+	private tryConnectQuick(): Promise<boolean> {
+		return new Promise((resolve) => {
+			const testSocket = connect(SOCKET_PATH);
+			const timeout = setTimeout(() => {
+				testSocket.destroy();
+				resolve(false);
+			}, 200);
+			testSocket.on("connect", () => {
+				clearTimeout(timeout);
+				testSocket.destroy();
+				resolve(true);
+			});
+			testSocket.on("error", () => {
+				clearTimeout(timeout);
+				resolve(false);
+			});
+		});
 	}
 
 	private sleep(ms: number): Promise<void> {

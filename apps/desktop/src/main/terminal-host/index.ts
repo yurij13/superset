@@ -58,7 +58,9 @@ const DAEMON_VERSION = "1.0.0";
 const SUPERSET_HOME_DIR = join(homedir(), SUPERSET_DIR_NAME);
 
 // Socket and token paths
-const SOCKET_PATH = join(SUPERSET_HOME_DIR, "terminal-host.sock");
+const SOCKET_PATH = process.platform === "win32"
+	? "\\\\.\\pipe\\superset-terminal-host"
+	: join(SUPERSET_HOME_DIR, "terminal-host.sock");
 const TOKEN_PATH = join(SUPERSET_HOME_DIR, "terminal-host.token");
 const PID_PATH = join(SUPERSET_HOME_DIR, "terminal-host.pid");
 
@@ -678,7 +680,15 @@ async function startServer(): Promise<void> {
 
 	// Check if socket is live before removing it
 	// This prevents orphaning a running daemon
-	if (existsSync(SOCKET_PATH)) {
+	if (process.platform === "win32") {
+		// On Windows, named pipes are managed by the OS — no file to check/remove.
+		// Just check if another daemon is responding on this pipe.
+		const isLive = await isSocketLive();
+		if (isLive) {
+			log("error", "Another daemon is already running and responsive");
+			throw new Error("Another daemon is already running");
+		}
+	} else if (existsSync(SOCKET_PATH)) {
 		const isLive = await isSocketLive();
 		if (isLive) {
 			log("error", "Another daemon is already running and responsive");
@@ -742,10 +752,13 @@ async function startServer(): Promise<void> {
 
 		newServer.listen(SOCKET_PATH, () => {
 			// Set socket permissions (readable/writable by owner only)
-			try {
-				chmodSync(SOCKET_PATH, 0o600);
-			} catch {
-				// May fail on some systems, that's okay - directory permissions protect us
+			// Named pipes on Windows don't support chmod
+			if (process.platform !== "win32") {
+				try {
+					chmodSync(SOCKET_PATH, 0o600);
+				} catch {
+					// May fail on some systems, that's okay - directory permissions protect us
+				}
 			}
 
 			// Write PID file
@@ -777,7 +790,8 @@ async function stopServer(): Promise<void> {
 	});
 
 	try {
-		if (existsSync(SOCKET_PATH)) unlinkSync(SOCKET_PATH);
+		// Named pipes on Windows are automatically cleaned up by the OS
+		if (process.platform !== "win32" && existsSync(SOCKET_PATH)) unlinkSync(SOCKET_PATH);
 		if (existsSync(PID_PATH)) unlinkSync(PID_PATH);
 	} catch {
 		// Best effort cleanup
@@ -797,7 +811,10 @@ function setupSignalHandlers() {
 
 	process.on("SIGINT", () => shutdown("SIGINT"));
 	process.on("SIGTERM", () => shutdown("SIGTERM"));
-	process.on("SIGHUP", () => shutdown("SIGHUP"));
+	// SIGHUP doesn't exist on Windows
+	if (process.platform !== "win32") {
+		process.on("SIGHUP", () => shutdown("SIGHUP"));
+	}
 
 	// Handle uncaught errors
 	process.on("uncaughtException", (error) => {
