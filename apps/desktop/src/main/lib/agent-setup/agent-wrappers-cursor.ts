@@ -10,7 +10,7 @@ import {
 } from "./agent-wrappers-common";
 import { HOOKS_DIR } from "./paths";
 
-export const CURSOR_HOOK_SCRIPT_NAME = "cursor-hook.sh";
+export const CURSOR_HOOK_SCRIPT_NAME = process.platform === "win32" ? "cursor-hook.cmd" : "cursor-hook.sh";
 
 const CURSOR_HOOK_SIGNATURE = "# Superset cursor hook";
 const CURSOR_HOOK_VERSION = "v1";
@@ -19,7 +19,7 @@ export const CURSOR_HOOK_MARKER = `${CURSOR_HOOK_SIGNATURE} ${CURSOR_HOOK_VERSIO
 const CURSOR_HOOK_TEMPLATE_PATH = path.join(
 	__dirname,
 	"templates",
-	"cursor-hook.template.sh",
+	process.platform === "win32" ? "cursor-hook.template.cmd" : "cursor-hook.template.sh",
 );
 
 interface CursorHookEntry {

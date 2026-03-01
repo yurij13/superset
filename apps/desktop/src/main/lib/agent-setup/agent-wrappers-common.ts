@@ -62,13 +62,24 @@ function getMissingBinaryMessage(name: string): string {
 }
 
 export function getWrapperPath(binaryName: string): string {
-	return path.join(BIN_DIR, binaryName);
+	const ext = process.platform === "win32" ? ".cmd" : "";
+	return path.join(BIN_DIR, binaryName + ext);
+}
+
+function buildWindowsWrapperScript(
+	binaryName: string,
+	execLine: string,
+): string {
+	return `@echo off\r\nREM ${WRAPPER_MARKER}\r\nREM Superset wrapper for ${binaryName}\r\nsetlocal enabledelayedexpansion\r\n\r\nREM Find the real binary, skipping Superset wrapper directory\r\nset "REAL_BIN="\r\nfor /f "delims=" %%i in ('where ${binaryName} 2^>nul') do (\r\n    if "!REAL_BIN!"=="" (\r\n        echo %%i | findstr /i /c:"${BIN_DIR.replaceAll("/", "\\\\").replaceAll("\\", "\\\\")}" >nul 2>&1\r\n        if errorlevel 1 set "REAL_BIN=%%i"\r\n    )\r\n)\r\n\r\nif "!REAL_BIN!"=="" (\r\n    echo ${getMissingBinaryMessage(binaryName)} >&2\r\n    exit /b 127\r\n)\r\n\r\n${execLine}\r\n`;
 }
 
 export function buildWrapperScript(
 	binaryName: string,
 	execLine: string,
 ): string {
+	if (process.platform === "win32") {
+		return buildWindowsWrapperScript(binaryName, execLine);
+	}
 	return `#!/bin/bash
 ${WRAPPER_MARKER}
 # Superset wrapper for ${binaryName}
