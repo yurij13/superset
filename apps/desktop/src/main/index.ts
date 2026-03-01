@@ -166,7 +166,7 @@ app.on("before-quit", async (event) => {
 
 	const isDev = process.env.NODE_ENV === "development";
 	const shouldConfirm =
-		!skipConfirmation && !isDev && getConfirmOnQuitSetting();
+		!skipConfirmation && !isDev && !PLATFORM.IS_WINDOWS && getConfirmOnQuitSetting();
 
 	if (shouldConfirm) {
 		event.preventDefault();
