@@ -126,7 +126,7 @@ export default defineConfig({
 		plugins: [
 			tsconfigPaths,
 			externalizeDepsPlugin({
-				exclude: ["trpc-electron", "@sentry/electron"],
+				exclude: ["trpc-electron"],
 			}),
 		],
 
@@ -145,6 +145,7 @@ export default defineConfig({
 				input: {
 					index: resolve("src/preload/index.ts"),
 				},
+				output: {},
 			},
 		},
 	},

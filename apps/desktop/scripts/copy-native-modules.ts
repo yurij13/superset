@@ -99,8 +99,8 @@ function copyModuleIfSymlink(
 		console.log(`  ${moduleName}: symlink -> replacing with real files`);
 		console.log(`    Real path: ${realPath}`);
 
-		// Remove the symlink
-		rmSync(modulePath);
+		// Remove the symlink (recursive needed for directory junctions on Windows)
+		rmSync(modulePath, { recursive: true });
 
 		// Copy the actual files
 		cpSync(realPath, modulePath, { recursive: true });

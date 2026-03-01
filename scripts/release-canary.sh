@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# NOTE: This script requires bash (macOS/Linux, Git Bash on Windows, or WSL).
+# It is a maintainer tool, not run by end users.
+
 set -euo pipefail
 
 COMMIT="${1:-}"

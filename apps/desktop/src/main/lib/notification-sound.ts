@@ -64,8 +64,16 @@ function playSoundFile(soundPath: string): void {
 		execFile("afplay", [soundPath]);
 	} else if (process.platform === "win32") {
 		execFile("powershell", [
+			"-NoProfile",
+			"-NonInteractive",
 			"-c",
-			`(New-Object Media.SoundPlayer '${soundPath}').PlaySync()`,
+			[
+				"Add-Type -AssemblyName PresentationCore",
+				`$p = New-Object System.Windows.Media.MediaPlayer`,
+				`$p.Open([Uri](Resolve-Path '${soundPath}'))`,
+				"$p.Play()",
+				"Start-Sleep -Seconds 10",
+			].join("; "),
 		]);
 	} else {
 		// Linux - try common audio players

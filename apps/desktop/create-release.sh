@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# NOTE: This script requires bash (macOS/Linux, Git Bash on Windows, or WSL).
+# It is a maintainer tool, not run by end users.
+
 # Desktop App Release Script
 # Based on apps/desktop/RELEASE.md
 #
@@ -439,8 +442,9 @@ else
         echo -e "${BLUE}Latest URL:${NC}  ${LATEST_URL}"
         echo ""
         echo -e "${BLUE}Direct download:${NC}"
-        echo "  • ${LATEST_URL}/download/Superset-arm64.dmg"
-        echo "  • ${LATEST_URL}/download/Superset-x64.AppImage"
+        echo "  macOS:   ${LATEST_URL}/download/Superset-arm64.dmg"
+        echo "  Linux:   ${LATEST_URL}/download/Superset-x64.AppImage"
+        echo "  Windows: ${LATEST_URL}/download/Superset-${VERSION}-x64.exe"
         echo ""
     else
         success "Draft release created!"

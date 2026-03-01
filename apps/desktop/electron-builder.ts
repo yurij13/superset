@@ -188,6 +188,21 @@ const config: Configuration = {
 		artifactName: `superset-\${version}-\${arch}.\${ext}`,
 	},
 
+	/**
+	 * Windows Code Signing
+	 *
+	 * electron-builder reads these env vars at build time:
+	 *   CSC_LINK       — Path to .pfx certificate file (or base64-encoded content)
+	 *   CSC_KEY_PASSWORD — Certificate password
+	 *
+	 * For EV certificates (hardware tokens):
+	 *   WIN_CSC_LINK   — Path to .pfx
+	 *   WIN_CSC_KEY_PASSWORD — Password
+	 *
+	 * To skip signing in dev: CSC_IDENTITY_AUTO_DISCOVERY=false (already set in `build` script)
+	 *
+	 * For CI: set these as GitHub Actions secrets and pass as env vars in the release workflow.
+	 */
 	// Windows
 	win: {
 		...(existsSync(winIconPath) ? { icon: winIconPath } : {}),
@@ -197,13 +212,18 @@ const config: Configuration = {
 				arch: ["x64"],
 			},
 		],
-		artifactName: `${productName}-${pkg.version}-\${arch}.\${ext}`,
+		artifactName: `Superset-\${version}-\${arch}.\${ext}`,
+		requestedExecutionLevel: "asInvoker",
 	},
 
 	// NSIS installer (Windows)
 	nsis: {
 		oneClick: false,
 		allowToChangeInstallationDirectory: true,
+		perMachine: false,
+		createDesktopShortcut: true,
+		createStartMenuShortcut: true,
+		shortcutName: productName,
 	},
 };
 

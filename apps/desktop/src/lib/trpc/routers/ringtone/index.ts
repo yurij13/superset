@@ -69,7 +69,18 @@ function playSoundFile(soundPath: string): void {
 	} else if (process.platform === "win32") {
 		currentSession.process = execFile(
 			"powershell",
-			["-c", `(New-Object Media.SoundPlayer '${soundPath}').PlaySync()`],
+			[
+				"-NoProfile",
+				"-NonInteractive",
+				"-c",
+				[
+					"Add-Type -AssemblyName PresentationCore",
+					`$p = New-Object System.Windows.Media.MediaPlayer`,
+					`$p.Open([Uri](Resolve-Path '${soundPath}'))`,
+					"$p.Play()",
+					"Start-Sleep -Seconds 10",
+				].join("; "),
+			],
 			() => {
 				if (currentSession?.id === sessionId) {
 					currentSession = null;
