@@ -1,5 +1,7 @@
 # Windows Support
 
+![Superset Desktop on Windows](application.png)
+
 ## Prerequisites
 
 - Windows 10/11 (x64)
